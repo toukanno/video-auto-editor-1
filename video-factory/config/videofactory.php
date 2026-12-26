@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'demo_auth_enabled' => env('VIDEO_DEMO_AUTH_ENABLED', false),
+
     /*
     |--------------------------------------------------------------------------
     | Video Upload Limits

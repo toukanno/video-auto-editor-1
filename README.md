@@ -53,7 +53,7 @@ video-factory/
 
 ```bash
 git clone https://github.com/toukanno/video-auto-editor-1.git
-cd video-auto-editor-1
+cd video-auto-editor-1/video-factory
 composer install
 cp .env.example .env
 php artisan key:generate
@@ -62,6 +62,11 @@ php artisan serve
 ```
 
 ブラウザで `http://localhost:8000` を開いてください。
+
+ローカルでデモを使う場合は、先に `.env` で `APP_ENV=local` と
+`VIDEO_DEMO_AUTH_ENABLED=true` を設定してください。デモ認証は既定で無効です。
+本番でアクセスを許可するには、アプリの Web ガードで認証済みのセッションを発行するログイン機能との統合が必要です。
+既存環境へ適用する際は、アプリの既存セッションを無効化し、既存のデモアカウントも確認してください。
 
 ## Tech Stack / 技術スタック
 
