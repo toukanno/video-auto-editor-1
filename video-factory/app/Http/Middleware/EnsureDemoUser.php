@@ -9,28 +9,36 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
-class EnsureDemoUser
+class EnsureDemoUser extends AuthenticateDemoUser
 {
+    public static function enabled(): bool
+    {
+        // 開発用キャッシュが本番に残ると、Laravel は環境名もキャッシュから読み込む。
+        return ! app()->configurationIsCached()
+            && app()->isLocal()
+            && config('videofactory.demo_auth_enabled') === true;
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user() !== null) {
-            return $next($request);
+        // 古いルートから直接呼ばれても、本番や認証済みのリクエストは通常認証だけを使う。
+        if (! self::enabled() || $request->user() !== null) {
+            return parent::handle($request, $next);
         }
-
-        // デモ認証は明示的に有効化したローカル環境に限る。
-        abort_unless(
-            app()->environment('local') && config('videofactory.demo_auth_enabled') === true,
-            401,
-        );
 
         $user = User::firstOrCreate(
             ['email' => 'demo@example.com'],
             ['name' => 'Demo User', 'password' => Str::random(64)],
         );
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        // セッションには書き込まず、同一プロセスの次のリクエストにも引き継がない。
+        $guard = Auth::guard();
+        try {
+            $guard->setUser($user);
 
-        return $next($request);
+            return parent::handle($request, $next);
+        } finally {
+            $guard->forgetUser();
+        }
     }
 }

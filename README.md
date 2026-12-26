@@ -63,10 +63,9 @@ php artisan serve
 
 ブラウザで `http://localhost:8000` を開いてください。
 
-ローカルでデモを使う場合は、先に `.env` で `APP_ENV=local` と
-`VIDEO_DEMO_AUTH_ENABLED=true` を設定してください。デモ認証は既定で無効です。
+デモ認証は既定で無効です。手元の開発用 DB とローカル限定のサーバーで使う場合は、起動前に `.env` に `APP_ENV=local` と `VIDEO_DEMO_AUTH_ENABLED=true` を設定し、`php artisan config:clear` を実行してください。設定がキャッシュされている場合、デモは無効です。
 本番でアクセスを許可するには、アプリの Web ガードで認証済みのセッションを発行するログイン機能との統合が必要です。
-既存環境へ適用する際は、アプリの既存セッションを無効化し、既存のデモアカウントも確認してください。
+本番への移行時は [設定と旧セッションの扱い](video-factory/README.md#ローカル動作メモ) を確認してください。
 
 ## Tech Stack / 技術スタック
 
