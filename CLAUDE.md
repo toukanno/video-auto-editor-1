@@ -90,7 +90,7 @@ Publishing is user-triggered: `PublishYoutubeJob` / `PublishTikTokDraftJob`.
 
 ### Routes (`routes/web.php`)
 
-All behind `demo.auth` middleware (auto-login in dev).
+Protected routes use `demo.auth`. Guests receive HTTP 401 unless configuration is uncached, `APP_ENV=local`, and `VIDEO_DEMO_AUTH_ENABLED=true`. Demo identity lasts for the current request only.
 
 - `POST /videos` — upload + start pipeline
 - `POST /videos/{video}/rerun` — retry from failed step or specific step
