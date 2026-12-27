@@ -21,16 +21,18 @@ class CaptionFileBuilderService
         Storage::disk($video->storage_disk)->makeDirectory($outputDir);
 
         $srt = '';
-        foreach ($segments as $i => $seg) {
-            $text = $seg->displayText();
-            if (empty($text)) {
+        $index = 0;
+        foreach ($segments as $seg) {
+            $text = implode("\n", $this->splitLines($seg->displayText()));
+            if ($text === '') {
                 continue;
             }
 
             $startTime = $this->msToSrtTime($seg->start_ms);
             $endTime = $this->msToSrtTime($seg->end_ms);
 
-            $srt .= ($i + 1) . "\n";
+            // 空のセグメントを飛ばしても連番が欠けないようにする
+            $srt .= (++$index) . "\n";
             $srt .= "{$startTime} --> {$endTime}\n";
             $srt .= $text . "\n\n";
         }
@@ -69,13 +71,15 @@ class CaptionFileBuilderService
         $ass .= "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n";
 
         foreach ($segments as $seg) {
-            $text = $seg->displayText();
-            if (empty($text)) {
+            $lines = $this->splitLines($seg->displayText());
+            if ($lines === []) {
                 continue;
             }
 
-            // Wrap text at chars_per_line
-            $wrapped = $this->wrapText($text, $style->chars_per_line, $style->max_lines);
+            // 整形済みテキストに改行があればその区切りを使い、なければ chars_per_line で折り返す
+            $wrapped = count($lines) > 1
+                ? implode('\N', array_map($this->escapeAssText(...), $lines))
+                : $this->wrapText($this->escapeAssText($lines[0]), $style->chars_per_line, $style->max_lines);
 
             $start = $this->msToAssTime($seg->start_ms);
             $end = $this->msToAssTime($seg->end_ms);
@@ -86,6 +90,27 @@ class CaptionFileBuilderService
         Storage::disk($video->storage_disk)->put($outputRelative, $ass);
 
         return $outputRelative;
+    }
+
+    /**
+     * テキストを行に分け、空行と前後の空白を取り除く。
+     * 改行をそのまま書き出すと SRT ではブロックが途中で切れ、ASS では Dialogue 行が壊れる。
+     *
+     * @return list<string>
+     */
+    private function splitLines(?string $text): array
+    {
+        $lines = preg_split('/\R/u', (string) $text) ?: [];
+
+        return array_values(array_filter(array_map('trim', $lines), fn (string $line) => $line !== ''));
+    }
+
+    /**
+     * ASS では { } がオーバーライドタグの区切りになるので全角に置き換える。
+     */
+    private function escapeAssText(string $text): string
+    {
+        return str_replace(['{', '}'], ['｛', '｝'], $text);
     }
 
     private function msToSrtTime(int $ms): string

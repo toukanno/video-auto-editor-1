@@ -47,14 +47,7 @@ class TranscriptNormalizerService
         $segments = $video->transcriptSegments()->get();
 
         foreach ($segments as $segment) {
-            $text = $segment->text_raw;
-
-            // Remove common Japanese filler words
-            $fillers = ['えー、', 'えーっと、', 'あのー、', 'あの、', 'まあ、', 'えー', 'えーっと', 'あのー', 'あの'];
-            $text = str_replace($fillers, '', $text);
-
-            // Trim whitespace
-            $text = trim($text);
+            $text = $this->ruleBasedClean($segment->text_raw);
 
             if (!empty($text)) {
                 $segment->update(['text_normalized' => $text]);
@@ -119,8 +112,14 @@ PROMPT;
 
     private function ruleBasedClean(string $text): string
     {
-        $fillers = ['えー、', 'えーっと、', 'あのー、', 'あの、', 'まあ、', 'えー', 'えーっと', 'あのー', 'あの'];
-        $text = str_replace($fillers, '', $text);
+        // 読点つきのフィラーはどこにあっても削除する。長いものを先に並べないと
+        // 「えーっと」が「えー」に先に一致して「っと」が残る。
+        $text = preg_replace('/(?:えーっと|えーと|あのー|えー|あの|まあ)[、,]\s*/u', '', $text) ?? $text;
+
+        // 読点なしでも削除するのは伸ばし音のあるフィラーだけ。
+        // 「あの」「まあ」は「あの人」「まあまあ」のように普通の語でもあるので残す。
+        $text = preg_replace('/えーっと|えーと|あのー|えー/u', '', $text) ?? $text;
+
         return trim($text);
     }
 }

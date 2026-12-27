@@ -71,4 +71,21 @@ class TranscriptNormalizerServiceTest extends TestCase
     {
         $this->assertSame('', $this->ruleBasedClean('えー、あの、'));
     }
+
+    public function test_removes_eetto_without_comma_completely(): void
+    {
+        // 以前は「えー」が先に消えて「っと」が残っていた
+        $this->assertSame('始めましょう', $this->ruleBasedClean('えーっと始めましょう'));
+    }
+
+    public function test_keeps_ano_when_it_is_a_real_word(): void
+    {
+        $this->assertSame('あの人は来ました', $this->ruleBasedClean('あの人は来ました'));
+        $this->assertSame('それはあの時の話です', $this->ruleBasedClean('それはあの時の話です'));
+    }
+
+    public function test_removes_filler_in_the_middle_of_a_sentence(): void
+    {
+        $this->assertSame('今日は、新機能の話です', $this->ruleBasedClean('今日は、えーっと、新機能の話です'));
+    }
 }

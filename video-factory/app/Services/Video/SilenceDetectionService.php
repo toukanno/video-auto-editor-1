@@ -45,9 +45,9 @@ class SilenceDetectionService
         $saved = [];
         foreach ($segments as $seg) {
             $saved[] = $video->silenceSegments()->create([
-                'start_ms' => (int) ($seg['start'] * 1000),
-                'end_ms' => (int) ($seg['end'] * 1000),
-                'duration_ms' => (int) ($seg['duration'] * 1000),
+                'start_ms' => (int) round($seg['start'] * 1000),
+                'end_ms' => (int) round($seg['end'] * 1000),
+                'duration_ms' => (int) round($seg['duration'] * 1000),
             ]);
         }
 
